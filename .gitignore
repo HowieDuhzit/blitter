@@ -1,0 +1,11 @@
+# binary
+/blit
+blit.exe
+
+# session artifacts
+*.rec.json
+*.log
+
+# go
+*.test
+*.out
