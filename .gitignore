@@ -9,3 +9,4 @@ blit.exe
 # go
 *.test
 *.out
+/spike
