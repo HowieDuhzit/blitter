@@ -125,18 +125,18 @@ func (k *Kitty) Close(w io.Writer) error {
 // ok=false when the frame exceeds 256 colors (caller falls back to RGBA).
 func (k *Kitty) palettedImage(b *fb.Buffer) (*image.Paletted, bool) {
 	clear(k.pal)
-	n := uint8(0)
+	n := 0
 	overflow := false
 	for _, c := range b.Pix {
 		key := uint32(c.R)<<16 | uint32(c.G)<<8 | uint32(c.B)
 		if _, ok := k.pal[key]; ok {
 			continue
 		}
-		if n == 255 {
+		if n == 256 {
 			overflow = true
 			break
 		}
-		k.pal[key] = n
+		k.pal[key] = uint8(n)
 		n++
 	}
 	if overflow {
@@ -148,11 +148,12 @@ func (k *Kitty) palettedImage(b *fb.Buffer) (*image.Paletted, bool) {
 	}
 	k.idxPix = k.idxPix[:len(b.Pix)]
 	k.cpal = k.cpal[:0]
-	k.cpal = append(k.cpal, color.RGBA{}) // index 0 placeholder, replaced below
+	if cap(k.cpal) < n {
+		k.cpal = make(color.Palette, n)
+	} else {
+		k.cpal = k.cpal[:n]
+	}
 	for key, idx := range k.pal {
-		for uint8(len(k.cpal)) <= idx {
-			k.cpal = append(k.cpal, color.RGBA{})
-		}
 		k.cpal[idx] = color.RGBA{
 			R: uint8(key >> 16), G: uint8(key >> 8), B: uint8(key), A: 255,
 		}

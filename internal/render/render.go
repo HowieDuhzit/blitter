@@ -1,6 +1,6 @@
 // Package render defines the presenter abstraction: pluggable backends that
 // take an fb.Buffer and push it to the terminal (kitty graphics protocol,
-// half-block cells, sixel later).
+// kitty graphics, sixel, sextant, or half-block cells).
 package render
 
 import (

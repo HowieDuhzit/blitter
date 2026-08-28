@@ -79,3 +79,29 @@ func TestKittyCellsForRoundsUp(t *testing.T) {
 		t.Fatalf("got %dx%d, want 13x7", w, n)
 	}
 }
+
+func TestKittyPalettedPathAcceptsExactly256Colors(t *testing.T) {
+	k := NewKitty(10, 20)
+	buf := solidBuf(256, 1, color.RGBA{A: 255})
+	for i := range buf.Pix {
+		buf.Pix[i] = color.RGBA{R: uint8(i), G: uint8(i >> 8), A: 255}
+	}
+	img, ok := k.palettedImage(buf)
+	if !ok {
+		t.Fatal("exactly 256 colors must use the paletted PNG path")
+	}
+	if got := len(img.Palette); got != 256 {
+		t.Fatalf("palette has %d colors, want 256", got)
+	}
+}
+
+func TestKittyPalettedPathRejects257Colors(t *testing.T) {
+	k := NewKitty(10, 20)
+	buf := solidBuf(257, 1, color.RGBA{A: 255})
+	for i := range buf.Pix {
+		buf.Pix[i] = color.RGBA{R: uint8(i), G: uint8(i >> 8), A: 255}
+	}
+	if _, ok := k.palettedImage(buf); ok {
+		t.Fatal("257 colors must fall back to RGBA")
+	}
+}

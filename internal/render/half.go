@@ -42,7 +42,7 @@ func (h *Half) CellsFor(bufW, bufH int) (int, int) {
 
 func (h *Half) Present(w io.Writer, f Frame) error {
 	b := f.Buf
-	rows := b.H / 2
+	rows := (b.H + 1) / 2
 	cells := rows * b.W
 	if len(h.prev) != cells {
 		h.prev = make([]cellKey, cells)

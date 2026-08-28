@@ -1,5 +1,5 @@
 // Package dbg is a tiny append-only debug logger shared by all components,
-// enabled by the TE_DEBUG env var. Single handle + mutex so concurrent
+// enabled by the BLIT_DEBUG env var. Single handle + mutex so concurrent
 // writers never clobber each other's output.
 package dbg
 

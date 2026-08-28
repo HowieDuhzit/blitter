@@ -1,11 +1,11 @@
-// Command spike runs the Phase 0 engine demo: a bouncing sprite presented
-// either through the kitty graphics protocol or half-block cells.
+// Command blit runs the Blitter terminal pixel game-engine demo.
 package main
 
 import (
 	"bufio"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"time"
 
@@ -20,24 +20,40 @@ import (
 )
 
 func main() {
+	os.Exit(run())
+}
+
+func run() int {
 	backendFlag := flag.String("backend", "auto", "renderer: auto | kitty | sixel | sextant | half")
 	recordFlag := flag.String("record", "", "record inputs+state hashes to a JSON file")
 	replayFlag := flag.String("replay", "", "headlessly replay a recording and verify hashes")
 	flag.Parse()
 
+	switch *backendFlag {
+	case "auto", "kitty", "sixel", "sextant", "half":
+	default:
+		fmt.Fprintf(os.Stderr, "blit: unknown backend %q (want auto, kitty, sixel, sextant, or half)\n", *backendFlag)
+		return 2
+	}
+
+	if *recordFlag != "" && *replayFlag != "" {
+		fmt.Fprintln(os.Stderr, "blit: -record and -replay are mutually exclusive")
+		return 2
+	}
+
 	if *replayFlag != "" {
 		rec, err := game.LoadRecording(*replayFlag)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "replay: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		if err := game.RunHeadlessReplay(rec); err != nil {
 			fmt.Fprintf(os.Stderr, "REPLAY FAILED: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		fmt.Printf("replay verified: %d inputs, %d state hashes all match\n",
 			len(rec.Inputs), len(rec.Hashes))
-		return
+		return 0
 	}
 
 	start := time.Now()
@@ -59,7 +75,7 @@ func main() {
 		metrics.Backend = "sixel"
 	case "sextant":
 		metrics.Backend = "sextant"
-	default:
+	case "half":
 		metrics.Backend = "half"
 	}
 	metrics = metrics.Sanitize()
@@ -79,7 +95,7 @@ func main() {
 	out := bufio.NewWriterSize(os.Stdout, 1<<20)
 
 	dbg.Init(os.Getenv("BLIT_DEBUG"))
-	fmt.Print("\x1b[?1049h\x1b[?25l\x1b[2J")
+	defer terminalSession(os.Stdout, backend)()
 
 	// WithoutRenderer means Bubble Tea performs NO terminal setup
 	// (initTerminal returns early) — including raw mode. We own the
@@ -93,7 +109,9 @@ func main() {
 		}
 	}
 
-	m := game.New(out, backend, metrics, audio.Open())
+	snd := audio.Open()
+	defer snd.Close()
+	m := game.New(out, backend, metrics, snd)
 	if *recordFlag != "" {
 		game.StartRecording(&m)
 	}
@@ -113,18 +131,24 @@ func main() {
 			rec := fm.Export()
 			if serr := game.SaveRecording(*recordFlag, rec); serr != nil {
 				fmt.Fprintf(os.Stderr, "record: %v\n", serr)
-				os.Exit(1)
+				return 1
 			}
 			fmt.Printf("recorded %d inputs, %d state hashes -> %s\n",
 				len(rec.Inputs), len(rec.Hashes), *recordFlag)
 		}
 	}
-	fmt.Print("\x1b[0m\x1b[?25h\x1b[?1049l")
-	backend.Close(os.Stdout)
-
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "spike: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(os.Stderr, "blit: %v\n", err)
+		return 1
 	}
 	fmt.Printf("session ended · backend=%s · probed %v\n", metrics.Backend, time.Since(start).Round(time.Second))
+	return 0
+}
+
+func terminalSession(w io.Writer, backend render.Backend) func() {
+	fmt.Fprint(w, "\x1b[?1049h\x1b[?25l\x1b[2J")
+	return func() {
+		_ = backend.Close(w)
+		fmt.Fprint(w, "\x1b[0m\x1b[?25h\x1b[?1049l")
+	}
 }
