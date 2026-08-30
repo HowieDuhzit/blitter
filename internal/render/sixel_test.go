@@ -30,8 +30,11 @@ func TestSixelFrameStructure(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	if !strings.HasPrefix(got, "\x1b[3;2H") {
-		t.Fatalf("missing cursor position prefix: %q", got[:min(30, len(got))])
+	if !strings.Contains(got, "\x1b[3;2H") {
+		t.Fatalf("missing cursor position: %q", got[:min(40, len(got))])
+	}
+	if strings.Index(got, "\x1b[?2026h") > strings.Index(got, "\x1b[3;2H") {
+		t.Fatalf("cursor must be inside synchronized output, got %q", got[:min(40, len(got))])
 	}
 	if !strings.Contains(got, "\x1bP0;1;0q") {
 		t.Fatal("missing DCS entry header")

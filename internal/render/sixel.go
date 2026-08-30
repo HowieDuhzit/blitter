@@ -112,8 +112,8 @@ func (s *Sixel) Present(w io.Writer, f Frame) error {
 	}
 	pl.WriteString("\x1b\\")
 
-	fmt.Fprintf(w, "\x1b[%d;%dH", f.OriginRow, f.OriginCol)
 	writeSync(w, func() {
+		fmt.Fprintf(w, "\x1b[%d;%dH", f.OriginRow, f.OriginCol)
 		w.Write(pl.Bytes())
 	})
 	return nil

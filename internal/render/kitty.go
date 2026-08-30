@@ -73,7 +73,12 @@ func (k *Kitty) Present(w io.Writer, f Frame) error {
 			return fmt.Errorf("kitty: encode paletted frame: %w", err)
 		}
 	} else {
-		k.raw = append(k.raw[:0], make([]byte, b.W*b.H*4)...)
+		need := b.W * b.H * 4
+		if cap(k.raw) < need {
+			k.raw = make([]byte, need)
+		} else {
+			k.raw = k.raw[:need]
+		}
 		i := 0
 		for _, c := range b.Pix {
 			k.raw[i] = c.R

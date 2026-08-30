@@ -34,6 +34,9 @@ func (h *Half) Init(w io.Writer) error { return nil }
 
 func (h *Half) Invalidate() {
 	h.havePrev = false
+	h.lastFG = ^uint32(0)
+	h.lastBG = ^uint32(0)
+	h.fgSet = false
 }
 
 func (h *Half) CellsFor(bufW, bufH int) (int, int) {

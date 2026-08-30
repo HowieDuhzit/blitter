@@ -97,7 +97,12 @@ func (s *Sextant) Name() string { return "sextant" }
 
 func (s *Sextant) Init(w io.Writer) error { return nil }
 
-func (s *Sextant) Invalidate() { s.havePrev = false }
+func (s *Sextant) Invalidate() {
+	s.havePrev = false
+	s.lastFG = ^uint32(0)
+	s.lastBG = ^uint32(0)
+	s.fgSet = false
+}
 
 func (s *Sextant) CellsFor(bufW, bufH int) (int, int) {
 	return (bufW + 1) / 2, (bufH + 2) / 3
